@@ -1,0 +1,4 @@
+{
+  "/api/policies": { "target": "http://localhost:8081" },
+  "/api/claims": { "target": "http://localhost:8082" }
+}

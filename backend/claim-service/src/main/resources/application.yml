@@ -1,0 +1,31 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: claim-service
+  datasource:
+    url: jdbc:h2:mem:claims;DB_CLOSE_DELAY=-1
+  jpa:
+    open-in-view: false
+  mvc:
+    problemdetails:
+      enabled: true
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 3s
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      properties:
+        max.block.ms: 5000
+        spring.json.add.type.headers: false
+
+claimflow:
+  policy-service:
+    url: ${POLICY_SERVICE_URL:http://localhost:8081}
+  topics:
+    claim-events: claim-events
