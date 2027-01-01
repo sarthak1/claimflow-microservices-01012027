@@ -1,0 +1,28 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: policy-service
+  datasource:
+    url: jdbc:h2:mem:policies;DB_CLOSE_DELAY=-1
+  jpa:
+    open-in-view: false
+  mvc:
+    problemdetails:
+      enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: policy-service
+      auto-offset-reset: earliest
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        spring.json.value.default.type: io.github.sarthakkanungo.claimflow.policy.messaging.ClaimEvent
+        spring.json.trusted.packages: io.github.sarthakkanungo.claimflow.policy.messaging
+        spring.json.use.type.headers: false
+
+claimflow:
+  topics:
+    claim-events: claim-events
