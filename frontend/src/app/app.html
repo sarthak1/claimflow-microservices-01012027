@@ -1,0 +1,108 @@
+<header>
+  <h1>ClaimFlow</h1>
+  <p>{{ waiting() }} waiting for a decision</p>
+</header>
+
+<main>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <section aria-labelledby="policies-title">
+    <h2 id="policies-title">Policies</h2>
+    <ul class="policies">
+      @for (policy of policies(); track policy.policyNumber) {
+        <li [class.lapsed]="policy.status === 'LAPSED'">
+          <div class="row">
+            <strong>{{ policy.policyNumber }}</strong>
+            <span>{{ policy.type | titlecase }}</span>
+          </div>
+          <p>{{ policy.holderName }}</p>
+          @if (policy.status === 'ACTIVE') {
+            <div class="bar" aria-hidden="true">
+              <div [style.width.%]="coverLeft(policy)"></div>
+            </div>
+            <p class="muted">
+              {{ policy.remainingCover | currency: 'INR' }} left of
+              {{ policy.sumInsured | currency: 'INR' : 'symbol' : '1.0-0' }}
+            </p>
+          } @else {
+            <p class="muted">Lapsed, no claims accepted</p>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section aria-labelledby="new-title">
+    <h2 id="new-title">New claim</h2>
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <label>
+        Policy
+        <select formControlName="policyNumber">
+          <option value="" disabled>Choose a policy</option>
+          @for (policy of activePolicies(); track policy.policyNumber) {
+            <option [value]="policy.policyNumber">
+              {{ policy.policyNumber }} ({{ policy.holderName }})
+            </option>
+          }
+        </select>
+      </label>
+      <label class="wide">
+        What happened
+        <input formControlName="description" maxlength="255" />
+      </label>
+      <label>
+        Amount (₹)
+        <input type="number" formControlName="amount" min="0.01" step="0.01" inputmode="decimal" />
+      </label>
+      <button class="primary" [disabled]="busy()">Submit claim</button>
+      @if (form.touched && form.invalid) {
+        <p class="hint">Choose a policy, describe what happened and enter an amount above zero.</p>
+      }
+    </form>
+  </section>
+
+  <section aria-labelledby="claims-title">
+    <h2 id="claims-title">Claims</h2>
+    <ul class="claims">
+      @for (claim of claims(); track claim.id) {
+        <li>
+          <div>
+            <strong>{{ claim.description }}</strong>
+            <p class="muted">
+              {{ claim.policyNumber }}, {{ claim.submittedAt | date: 'd MMM y, h:mm a' }}
+            </p>
+            @if (claim.rejectionReason) {
+              <p class="muted">Reason: {{ claim.rejectionReason }}</p>
+            }
+          </div>
+          <span class="amount">{{ claim.amount | currency: 'INR' }}</span>
+          <div class="decision">
+            @if (claim.status !== 'SUBMITTED') {
+              <span class="status" [class]="claim.status.toLowerCase()">
+                {{ claim.status | titlecase }}
+              </span>
+            } @else if (rejectingId() === claim.id) {
+              <input
+                [formControl]="reason"
+                aria-label="Reason for rejecting"
+                placeholder="Reason"
+                maxlength="255"
+              />
+              <button (click)="reject(claim)" [disabled]="busy() || reason.invalid">
+                Reject claim
+              </button>
+              <button (click)="rejectingId.set('')">Cancel</button>
+            } @else {
+              <button (click)="approve(claim)" [disabled]="busy()">Approve</button>
+              <button (click)="startRejecting(claim)" [disabled]="busy()">Reject</button>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="muted">No claims yet. Submit one above.</li>
+      }
+    </ul>
+  </section>
+</main>
